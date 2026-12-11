@@ -1,5 +1,212 @@
 # Changelog
 
+## [0.18.0](https://github.com/corneliusroemer-agent/RhyDB/compare/v0.17.7...v0.18.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* **query_engine:** `let` is now a keyword. A column or table named `let` must be written as the quoted identifier `"let"`.
+* **schema:** the type of a dictionary-encoded string column is now reported as `DICTIONARY_ENCODED(STRING)` instead of `DICTIONARY_ENCODED`.
+* **rhydb:** RhyDB's arrow interface now returns string columns using the LargeString type
+* **python:** replace specialized create table functions with a more generic `query()` function ([#1658](https://github.com/corneliusroemer-agent/RhyDB/issues/1658))
+* **query_engine:** `POST /admin/query` responds with `application/x-ndjson` (or an Arrow IPC stream) instead of `application/json`.
+* **query_engine:** the default table is now named `data`. Queries referencing `default` must use `data`, and databases saved by earlier versions must be preprocessed again.
+* **query_engine:** the `fields` parameter of `projectout` is renamed to `remove`. Positional calls are unaffected; migrate `t.projectout(fields:={...})` to `t.projectout(remove:={...})`.
+* **query_engine:** the `fields` parameter of `project` is renamed to `expressions`. Positional calls are unaffected; migrate `t.project(fields:={...})` to `t.project(expressions:={...})`.
+* **query_engine:** the `predicate` parameter of `filter` is renamed to `condition`. Positional calls are unaffected; migrate `t.filter(predicate:=...)` to `t.filter(condition:=...)`.
+* **query_engine:** `unionAll` is renamed to `unionall`. Migrate `unionAll(a, b)` / `a.unionAll(b)` to `unionall(a, b)` / `a.unionall(b)`.
+* **query_engine:** `orderBy` is renamed to `order` and its `fields` parameter is renamed to `by`. Migrate `t.orderBy({col})` to `t.order(by:={col})`.
+* environment variables now use the `RHYDB_` prefix instead of `SILO_`, and the `rhydb append` options `--silo-directory`/`--silo-data-source` are renamed to `--data-directory`/`--data-source` (YAML keys `dataDirectory`/`dataSource`). Update env vars, CLI flags, YAML config keys, and Docker/compose setups accordingly.
+* **query_engine:** `column = null` and `column <> null` filters are no longer supported and now return a query error. Use `column.isNull()` / `column.isNotNull()` instead.
+* **silo:** Insertions response: removed `insertion` field. Mutations response: removed `mutation` field. The string was constructed from information that is still present in the response.
+* **preprocessing:** the database config options `defaultNucleotideSequence` and `defaultAminoAcidSequence` have been removed. `sequenceName` is now required on all nucleotide and amino acid filters (`nucleotideEquals`/`aminoAcidEquals`, `hasMutation`/`hasAAMutation`, `insertionContains`/`aminoAcidInsertionContains`, `symbolInSet` and the mutation profile filters).
+* **preprocessing:** remove deprecated preprocessing config values `intermediateResultsDirectory`, `preprocessingDatabaseLocation`, `duckdbMemoryLimitInG` and database config values `dateToSortBy`, `partitionBy`
+* **silo:** use date32 type for dates instead of converting to string
+* **silo:** change query interface to saneql
+* **silo:** "" is no longer considered `null` for date columns
+* **silo:** SILO will return `null` instead of `NN...NN`/`XX...XX` for sequences that were `null` in the input. "" in the input is no longer considered `null` for columns with `type: string` and `generateIndex: true`
+
+### Features
+
+* add `a[i]` square-bracket notation ([#1524](https://github.com/corneliusroemer-agent/RhyDB/issues/1524)) ([c99129c](https://github.com/corneliusroemer-agent/RhyDB/commit/c99129c07c355d7b995c5ff62e68b50953d7b2ba))
+* add `unionAll` operator to SaneQL queries ([#1305](https://github.com/corneliusroemer-agent/RhyDB/issues/1305)) ([53da65f](https://github.com/corneliusroemer-agent/RhyDB/commit/53da65fa816e3c58029c98dff4b2ad8ccf0f1c35))
+* add binary column type ([#1880](https://github.com/corneliusroemer-agent/RhyDB/issues/1880)) ([4eb3d35](https://github.com/corneliusroemer-agent/RhyDB/commit/4eb3d3525d7db54289c7d407625d116e520cc2e0))
+* add compiled binaries for linux to GitHub releases ([#1129](https://github.com/corneliusroemer-agent/RhyDB/issues/1129)) ([c7dd359](https://github.com/corneliusroemer-agent/RhyDB/commit/c7dd35914c6024a7d5f5d2cbd48af5d8beb9aaf9)), closes [#575](https://github.com/corneliusroemer-agent/RhyDB/issues/575)
+* **app:** add a --version command to the silo binary ([8b3146e](https://github.com/corneliusroemer-agent/RhyDB/commit/8b3146ec977f5fd643acb41b494ac381f085e1e3))
+* **app:** add config option for binding address ([#1539](https://github.com/corneliusroemer-agent/RhyDB/issues/1539)) ([62d13a6](https://github.com/corneliusroemer-agent/RhyDB/commit/62d13a65f9b81879d520ba044617acc8ee1b820b))
+* **app:** add config options for CORS ([#1782](https://github.com/corneliusroemer-agent/RhyDB/issues/1782)) ([3e37cdc](https://github.com/corneliusroemer-agent/RhyDB/commit/3e37cdc63e67c4ec6425a5421058d9898251edef))
+* **app:** add the plan Ordering as an http header to the response ([4b501d5](https://github.com/corneliusroemer-agent/RhyDB/commit/4b501d562cb2e4f763ef7dc9767c299afaea58cf))
+* **benchmarking:** remove keep-silo feature ([e1486ae](https://github.com/corneliusroemer-agent/RhyDB/commit/e1486ae70a01450267f1b787c99ae2ac4f7dc5cb))
+* **ci:** add a ci formatting job for workflow/*.yml ([a67ed2c](https://github.com/corneliusroemer-agent/RhyDB/commit/a67ed2cb0584ebc72f0f20f5fb1df4a81cacdde3))
+* **config:** always materialize the lineage relation and alias tables ([#1700](https://github.com/corneliusroemer-agent/RhyDB/issues/1700)) ([f30880f](https://github.com/corneliusroemer-agent/RhyDB/commit/f30880f5866d03741fe8089172af48520461aa5a))
+* **initialize:** materialize a `<column>_aliases` table for lineage columns ([#1660](https://github.com/corneliusroemer-agent/RhyDB/issues/1660)) ([2a2ab7d](https://github.com/corneliusroemer-agent/RhyDB/commit/2a2ab7da8d039c29e00d33531e9793f703c5d1ca))
+* **performance-tests:** add benchmark for nested ors ([34d6986](https://github.com/corneliusroemer-agent/RhyDB/commit/34d698670a7c227a1aec6a6e41039b85f64ef9e7))
+* **performance:** add co-occurrence query benchmark ([2c52241](https://github.com/corneliusroemer-agent/RhyDB/commit/2c522413965259591d76925c778a22453147da9f))
+* **performance:** add performance benchmark for the many short-read filters ([f8ef7ab](https://github.com/corneliusroemer-agent/RhyDB/commit/f8ef7ab0a0c2777f5dc27a5a32ae664bbe4903b5))
+* **preprocessing:** create a reference_genomes table on creation ([#1573](https://github.com/corneliusroemer-agent/RhyDB/issues/1573)) ([ae84149](https://github.com/corneliusroemer-agent/RhyDB/commit/ae8414971294d34d8ca69489f14e84dba65cec56))
+* **preprocessing:** preprocess into a configurable table ([#1810](https://github.com/corneliusroemer-agent/RhyDB/issues/1810)) ([e0a1023](https://github.com/corneliusroemer-agent/RhyDB/commit/e0a1023b0ddf928c1a4af15159fa05bf70e910d1))
+* **preprocessing:** record column references in table during preprocessing ([#1857](https://github.com/corneliusroemer-agent/RhyDB/issues/1857)) ([515fabc](https://github.com/corneliusroemer-agent/RhyDB/commit/515fabc37e3cd318f74455358546215ae0b614db))
+* **preprocessing:** remove default sequence names from database config ([#1386](https://github.com/corneliusroemer-agent/RhyDB/issues/1386)) ([b8712ec](https://github.com/corneliusroemer-agent/RhyDB/commit/b8712ec2fbee7b7df374c9091019858adb8bed46))
+* **preprocessing:** remove deprecated preprocessing config and database config values ([#1287](https://github.com/corneliusroemer-agent/RhyDB/issues/1287)) ([fbe4014](https://github.com/corneliusroemer-agent/RhyDB/commit/fbe4014000651f67f86cb42dd462fb59c40f4b4d))
+* **pysilo:** release python bindings as release artifacts ([1117dde](https://github.com/corneliusroemer-agent/RhyDB/commit/1117ddeaa6b6a1afc11c3cf61b67bc5a21da4c13))
+* **python:** allow running preprocessing directly from python bindings ([#1760](https://github.com/corneliusroemer-agent/RhyDB/issues/1760)) ([942e718](https://github.com/corneliusroemer-agent/RhyDB/commit/942e718e1b357c5794c87714022fdb42b4520527))
+* **python:** also build python wheels for 3.15 ([#1711](https://github.com/corneliusroemer-agent/RhyDB/issues/1711)) ([bdf1c4f](https://github.com/corneliusroemer-agent/RhyDB/commit/bdf1c4f1e38b067556a9349cd3c5837f85932213))
+* **python:** change pypi package name to `rhydb` ([c4e5e63](https://github.com/corneliusroemer-agent/RhyDB/commit/c4e5e637f271d75d469c9314a91eb6118012492c))
+* **python:** replace specialized create table functions with a more generic `query()` function ([#1658](https://github.com/corneliusroemer-agent/RhyDB/issues/1658)) ([7ec6194](https://github.com/corneliusroemer-agent/RhyDB/commit/7ec619471a5960faefb315ebca085a501252a761))
+* **query_engine:** accept set literals of any scalar type in in() ([#1579](https://github.com/corneliusroemer-agent/RhyDB/issues/1579)) ([970ce71](https://github.com/corneliusroemer-agent/RhyDB/commit/970ce717ddd96e15b40d60a6a516984506f8ce87))
+* **query_engine:** add `<>` operator ([#1501](https://github.com/corneliusroemer-agent/RhyDB/issues/1501)) ([61b0dc5](https://github.com/corneliusroemer-agent/RhyDB/commit/61b0dc52492cac562e0c21843631d60104b6cac2))
+* **query_engine:** add `min`, `max` and `count` aggregates ([#1651](https://github.com/corneliusroemer-agent/RhyDB/issues/1651)) ([9717534](https://github.com/corneliusroemer-agent/RhyDB/commit/97175348b94e44a1428850912ac5fd91e38c2f52))
+* **query_engine:** add `projectout()` function to query language ([#1550](https://github.com/corneliusroemer-agent/RhyDB/issues/1550)) ([964fe38](https://github.com/corneliusroemer-agent/RhyDB/commit/964fe384cba095cd76f8d6c695af2f31e7a8cb52))
+* **query_engine:** add `sum` aggregation function ([#1584](https://github.com/corneliusroemer-agent/RhyDB/issues/1584)) ([3c4473c](https://github.com/corneliusroemer-agent/RhyDB/commit/3c4473ca9b720e188bed6c1f13f9b8ca120ae6d2))
+* **query_engine:** add `table` function to create inline tables ([#1780](https://github.com/corneliusroemer-agent/RhyDB/issues/1780)) ([4548400](https://github.com/corneliusroemer-agent/RhyDB/commit/4548400434c3f222dcf2d2ef0a92601381312aa6))
+* **query_engine:** add `tables()` function to list all tables ([#1555](https://github.com/corneliusroemer-agent/RhyDB/issues/1555)) ([9e38dda](https://github.com/corneliusroemer-agent/RhyDB/commit/9e38dda869db662c56b9f643a21784b81f08d837))
+* **query_engine:** add `withOrdinality` operator to add row number ([#1909](https://github.com/corneliusroemer-agent/RhyDB/issues/1909)) ([c4ab44b](https://github.com/corneliusroemer-agent/RhyDB/commit/c4ab44b302b148e4a98ba7f4d72a19d69e7ed11b))
+* **query_engine:** add a `NullLiteral` scalar expression ([#1717](https://github.com/corneliusroemer-agent/RhyDB/issues/1717)) ([66d12d5](https://github.com/corneliusroemer-agent/RhyDB/commit/66d12d598312d57c719801947af800a150dacbd0))
+* **query_engine:** add a SaneQL standard library with a reference helper ([#1885](https://github.com/corneliusroemer-agent/RhyDB/issues/1885)) ([3483ea2](https://github.com/corneliusroemer-agent/RhyDB/commit/3483ea2a56c4c7c116418aa8736b3326a92e76cd))
+* **query_engine:** add a specialized OrderByWithLimit node ([34d3814](https://github.com/corneliusroemer-agent/RhyDB/commit/34d38148611ba68e5ecac1ae461912b7412b3d62))
+* **query_engine:** add comparison operators (`<`,`>`,`<=`,`>=`) to SaneQL ([#1495](https://github.com/corneliusroemer-agent/RhyDB/issues/1495)) ([5351116](https://github.com/corneliusroemer-agent/RhyDB/commit/53511162b341a78c807637ecb18aa027706234ab))
+* **query_engine:** add join operator ([f7cbaf4](https://github.com/corneliusroemer-agent/RhyDB/commit/f7cbaf480336399f6d07e25b4383d797210bef0d))
+* **query_engine:** add startingFrom to transitiveClosure() ([#1563](https://github.com/corneliusroemer-agent/RhyDB/issues/1563)) ([7451f52](https://github.com/corneliusroemer-agent/RhyDB/commit/7451f52153925c5c3a58829a0bce6728e7fc226f))
+* **query_engine:** add the lineageFromTables() filter over lineage relation tables ([#1680](https://github.com/corneliusroemer-agent/RhyDB/issues/1680)) ([b598018](https://github.com/corneliusroemer-agent/RhyDB/commit/b5980184e7b0ea8db69c14cbdac731e0e9c06a65))
+* **query_engine:** add type casts at query execution time ([#1799](https://github.com/corneliusroemer-agent/RhyDB/issues/1799)) ([f7acdf0](https://github.com/corneliusroemer-agent/RhyDB/commit/f7acdf0a6e7eb552a6fe7b6090d2b129eedebe44))
+* **query_engine:** allow a boolean field ref as filter ([#1517](https://github.com/corneliusroemer-agent/RhyDB/issues/1517)) ([bfd6361](https://github.com/corneliusroemer-agent/RhyDB/commit/bfd636160833f87a30d8dac6c8b0bcd7f550018e))
+* **query_engine:** allow any scalar string expression as `isoWeek` and `at` input ([#1683](https://github.com/corneliusroemer-agent/RhyDB/issues/1683)) ([98d9061](https://github.com/corneliusroemer-agent/RhyDB/commit/98d90618fc0982fd03f6048b55dc0d32c2fddb22))
+* **query_engine:** allow filters on subexpressions ([#1506](https://github.com/corneliusroemer-agent/RhyDB/issues/1506)) ([851231b](https://github.com/corneliusroemer-agent/RhyDB/commit/851231bd45349dcf73f320c0a55902b5678380cc))
+* **query_engine:** allow scalar expressions as the startingFrom vertices of transitiveClosure ([#1679](https://github.com/corneliusroemer-agent/RhyDB/issues/1679)) ([0129f79](https://github.com/corneliusroemer-agent/RhyDB/commit/0129f795bb35ec814291e20c8bc87a478df2ccef))
+* **query_engine:** bitmap-based aggregation for count group-bys ([a81fd24](https://github.com/corneliusroemer-agent/RhyDB/commit/a81fd2422d07f555949b1fe4163ad01c7389a926))
+* **query_engine:** compute updated column values from scalar expressions ([#1718](https://github.com/corneliusroemer-agent/RhyDB/issues/1718)) ([49ddbde](https://github.com/corneliusroemer-agent/RhyDB/commit/49ddbde35fecd23cd7ae97267e3ed31db4ccba36))
+* **query_engine:** disallow `column = null` filters ([#1504](https://github.com/corneliusroemer-agent/RhyDB/issues/1504)) ([77b23a5](https://github.com/corneliusroemer-agent/RhyDB/commit/77b23a58e62f43032fdd6a6254e28b8585e6268e))
+* **query_engine:** implement `DateBetween::toArrowExpression` ([#1844](https://github.com/corneliusroemer-agent/RhyDB/issues/1844)) ([e307fca](https://github.com/corneliusroemer-agent/RhyDB/commit/e307fcae8e4074d66cc21ac69c89ac813ee1c2d4))
+* **query_engine:** implement `FloatBetween::toArrowExpression` ([#1848](https://github.com/corneliusroemer-agent/RhyDB/issues/1848)) ([8ad6ba0](https://github.com/corneliusroemer-agent/RhyDB/commit/8ad6ba0c3b55d6dc765c42e98dc197e5c8fbb759))
+* **query_engine:** implement `IntBetween::toArrowExpression` ([#1841](https://github.com/corneliusroemer-agent/RhyDB/issues/1841)) ([6956528](https://github.com/corneliusroemer-agent/RhyDB/commit/69565282f1faf82b8cec332462779d8307169097))
+* **query_engine:** implement `NOf::toArrowExpression` ([#1850](https://github.com/corneliusroemer-agent/RhyDB/issues/1850)) ([f878627](https://github.com/corneliusroemer-agent/RhyDB/commit/f87862739afc9722595089e1d5ba1de0e4360acd)), closes [#1824](https://github.com/corneliusroemer-agent/RhyDB/issues/1824)
+* **query_engine:** implement `StringSearch::toArrowExpression` ([#1855](https://github.com/corneliusroemer-agent/RhyDB/issues/1855)) ([e63243c](https://github.com/corneliusroemer-agent/RhyDB/commit/e63243c3ac3f029d7c9f6a94d99741a231ebdeee))
+* **query_engine:** implement free IUs for boolean expressions ([#1377](https://github.com/corneliusroemer-agent/RhyDB/issues/1377)) ([f366c81](https://github.com/corneliusroemer-agent/RhyDB/commit/f366c811e9d10daf407554928b34c24ab1a7a87e))
+* **query_engine:** implement more efficient bitmap-aggregation ([#1556](https://github.com/corneliusroemer-agent/RhyDB/issues/1556)) ([4df8211](https://github.com/corneliusroemer-agent/RhyDB/commit/4df8211532b104c9fe0dde81db7fcec381f1e807))
+* **query_engine:** only accept `to` and `from` in `transitiveClosure` as identifiers ([#1620](https://github.com/corneliusroemer-agent/RhyDB/issues/1620)) ([7e441bf](https://github.com/corneliusroemer-agent/RhyDB/commit/7e441bf303b317dcb802472615384cee662ce9d6))
+* **query_engine:** only accept an identifier as the `insertInto` target ([#1618](https://github.com/corneliusroemer-agent/RhyDB/issues/1618)) ([626814f](https://github.com/corneliusroemer-agent/RhyDB/commit/626814fc4c5ecd618a1235ddd9dea0050d34727e))
+* **query_engine:** rename default table from 'default' to 'data' ([#1650](https://github.com/corneliusroemer-agent/RhyDB/issues/1650)) ([586da4a](https://github.com/corneliusroemer-agent/RhyDB/commit/586da4a3b61e12d03f9f98fa17e9faf302ef43fa))
+* **query_engine:** return the result of write commands as an Arrow table ([#1641](https://github.com/corneliusroemer-agent/RhyDB/issues/1641)) ([2efd84e](https://github.com/corneliusroemer-agent/RhyDB/commit/2efd84ebaa196a0a93141aafdbca2b9d21d5bebf))
+* **query_engine:** start the ExecBatch production asynchronously ([#1702](https://github.com/corneliusroemer-agent/RhyDB/issues/1702)) ([ba62f8a](https://github.com/corneliusroemer-agent/RhyDB/commit/ba62f8a1f6318b537e3fb5606fab371a1f26c49e))
+* **query_engine:** support `in(<subquery>)` ([#1653](https://github.com/corneliusroemer-agent/RhyDB/issues/1653)) ([3100c45](https://github.com/corneliusroemer-agent/RhyDB/commit/3100c4553062107813a7190c892a84dd73f236ff))
+* **query_engine:** support SaneQL's let function definitions ([#1856](https://github.com/corneliusroemer-agent/RhyDB/issues/1856)) ([b12c2a9](https://github.com/corneliusroemer-agent/RhyDB/commit/b12c2a90d65489f7e809ae32cc1eeb245edaeb77))
+* rename env variables and CLI arguments (SILO -&gt; RhyDb) ([#1511](https://github.com/corneliusroemer-agent/RhyDB/issues/1511)) ([f71a3a6](https://github.com/corneliusroemer-agent/RhyDB/commit/f71a3a624c3398c8dce8a117797c2e4042efb67a))
+* **rhydb:** add `transitiveClosure` table function ([#1493](https://github.com/corneliusroemer-agent/RhyDB/issues/1493)) ([2e43349](https://github.com/corneliusroemer-agent/RhyDB/commit/2e43349f9425392c313b2b2175a250f1a4ae6716))
+* **rhydb:** add a delete operator to the query language ([#1764](https://github.com/corneliusroemer-agent/RhyDB/issues/1764)) ([cccacc8](https://github.com/corneliusroemer-agent/RhyDB/commit/cccacc8de96aff1a87f94b3853fcc49e9ccc0813))
+* **rhydb:** add an optimized `fastUnion` implementation for `Bitmap` ([#1692](https://github.com/corneliusroemer-agent/RhyDB/issues/1692)) ([142a9c3](https://github.com/corneliusroemer-agent/RhyDB/commit/142a9c353460d481ed7791040e0192b26f7e8ee0))
+* **rhydb:** add function `insertInto` and `/admin/query` endpoint ([#1502](https://github.com/corneliusroemer-agent/RhyDB/issues/1502)) ([660b830](https://github.com/corneliusroemer-agent/RhyDB/commit/660b830945b631fea7a988e8601a04540d4173c6))
+* **rhydb:** enable dictionary encoded columns of type date32 ([#1750](https://github.com/corneliusroemer-agent/RhyDB/issues/1750)) ([2c8a4a6](https://github.com/corneliusroemer-agent/RhyDB/commit/2c8a4a6c81a8897361d6dfa1a4acd5d06facd006))
+* **rhydb:** introduce `built-in` tables, which are always present ([#1591](https://github.com/corneliusroemer-agent/RhyDB/issues/1591)) ([4a8cc26](https://github.com/corneliusroemer-agent/RhyDB/commit/4a8cc2649368bdda4d2dad53ed01395c929fd223))
+* **rhydb:** make primaryKey of tables optional ([#1545](https://github.com/corneliusroemer-agent/RhyDB/issues/1545)) ([22936c9](https://github.com/corneliusroemer-agent/RhyDB/commit/22936c9a899b6943be9dde45c4888cf229be4569))
+* **rhydb:** materialize a `lineage_definitions` table ([#1706](https://github.com/corneliusroemer-agent/RhyDB/issues/1706)) ([1ff89ab](https://github.com/corneliusroemer-agent/RhyDB/commit/1ff89aba0661889ee750aeb1178348f123df6586))
+* **rhydb:** return ISO week date string from isoWeek() ([81e17a3](https://github.com/corneliusroemer-agent/RhyDB/commit/81e17a32b62f8744ebc71f843bb9cce9c4415342))
+* **roaring_util:** add container-level set-algebra operators ([#1491](https://github.com/corneliusroemer-agent/RhyDB/issues/1491)) ([70a1bdd](https://github.com/corneliusroemer-agent/RhyDB/commit/70a1bdd9170a07e7f1caee69c6cfa3a022787863))
+* **roaring_util:** view container payloads stored in flat buffers ([#1861](https://github.com/corneliusroemer-agent/RhyDB/issues/1861)) ([8088741](https://github.com/corneliusroemer-agent/RhyDB/commit/8088741c6d4f1e66f26239b2cc252c965edd83ed))
+* **SaneQL:** add `schema` operator to get query result schema ([#1333](https://github.com/corneliusroemer-agent/RhyDB/issues/1333)) ([f61955e](https://github.com/corneliusroemer-agent/RhyDB/commit/f61955efc0e583ed263886be01b5c231538807e2))
+* **SaneQL:** pipeline optimization step: map pull up through filter ([#1354](https://github.com/corneliusroemer-agent/RhyDB/issues/1354)) ([b1966c4](https://github.com/corneliusroemer-agent/RhyDB/commit/b1966c47bc68ab5ba66a830e32da772991dc67cd))
+* **silo:** add a arrow query interface to the python bindings ([4b7df7e](https://github.com/corneliusroemer-agent/RhyDB/commit/4b7df7e29dbad66c6b53b85429202f4dc5ad4ad9))
+* **silo:** add a DateEquals expression ([9cf5fd4](https://github.com/corneliusroemer-agent/RhyDB/commit/9cf5fd4db6b10d41b9b292b86d4222e022c5cce4))
+* **silo:** add a dedicated filter-pushdown-pass and move node resolution to own file ([2da2f48](https://github.com/corneliusroemer-agent/RhyDB/commit/2da2f483f2fdb18f881f968c7ee61aca2019f855))
+* **silo:** add a MutationProfile filter ([2d49d9b](https://github.com/corneliusroemer-agent/RhyDB/commit/2d49d9b708f22e16139c4f221f13aafc26e8f522))
+* **silo:** add a references to input fields in `.map(...)` expressions ([2ce79f2](https://github.com/corneliusroemer-agent/RhyDB/commit/2ce79f20ae45065308f6d1a0297875325784ea01))
+* **silo:** add a StringInSet expression to filter for many strings ([b67fd5a](https://github.com/corneliusroemer-agent/RhyDB/commit/b67fd5a40bfc54b1d490e9e132d8b96bb943b2ad))
+* **silo:** add an at expression ([82f98b4](https://github.com/corneliusroemer-agent/RhyDB/commit/82f98b4353f3bec217848f8eb72d0631693ee9ca))
+* **silo:** add an IsNull filter ([3437b3d](https://github.com/corneliusroemer-agent/RhyDB/commit/3437b3d12f478cb21e54a8bb47a1cad14611a1e8))
+* **silo:** add column narrowing to query planner ([90071f3](https://github.com/corneliusroemer-agent/RhyDB/commit/90071f384750da77ba16576b36c81400ffa5713a))
+* **silo:** add null_bitmap for all columns to explicitly model NULL ([baef7d3](https://github.com/corneliusroemer-agent/RhyDB/commit/baef7d3ade93b5889d13aa83a813287519d521d0))
+* **silo:** add opt-in N-way clustered ingestion buffering ([eae375f](https://github.com/corneliusroemer-agent/RhyDB/commit/eae375f9f20c65c79fbe15f9a107eeae806518d6))
+* **silo:** add option to ignore unknown lineage values ([16e1389](https://github.com/corneliusroemer-agent/RhyDB/commit/16e1389a39e81e0206a93e12ba9d3eaf7cfafabd))
+* **silo:** add python bindings ([bb7ca5a](https://github.com/corneliusroemer-agent/RhyDB/commit/bb7ca5a9610dd80676f3cc78ebe646a8765d4d2f))
+* **silo:** add update function to python bindings ([6e27cd5](https://github.com/corneliusroemer-agent/RhyDB/commit/6e27cd52192014ab0856a05615cad25d820972c0))
+* **silo:** add verbosity argument to CLI interface ([0bc682d](https://github.com/corneliusroemer-agent/RhyDB/commit/0bc682d10fb6a4f8e8602498c923b2fac383e1b7))
+* **silo:** add WebAssembly build ([#1320](https://github.com/corneliusroemer-agent/RhyDB/issues/1320)) ([f41993a](https://github.com/corneliusroemer-agent/RhyDB/commit/f41993a68f3d1f347d05759b4147b00cbcde1038))
+* **silo:** allow sequence-column inputs to be zstd-compressed in base64 format ([1f2bbc5](https://github.com/corneliusroemer-agent/RhyDB/commit/1f2bbc5aeefb586d25fc11396915987164103d31))
+* **silo:** allow updating of string columns ([818a737](https://github.com/corneliusroemer-agent/RhyDB/commit/818a737a0b0d8d8df86cd27447d695d0722e93b3))
+* **silo:** change query interface to saneql ([daba3ea](https://github.com/corneliusroemer-agent/RhyDB/commit/daba3eaf903f7b4bab56fd805c4619a984a73d8b))
+* **silo:** improve IsNull expression to support `IndexedStringColumn`, `ZstdCompressedStringColumn` and `SequenceColumn` ([6e48abf](https://github.com/corneliusroemer-agent/RhyDB/commit/6e48abfabae742a0df154b6484356fd9fccd10a0))
+* **silo:** improve rewriting of nested Or expressions ([24b27a4](https://github.com/corneliusroemer-agent/RhyDB/commit/24b27a4631c133dfdac28ba2fcf1b22e214e7955))
+* **silo:** log the query plan and optimization steps ([50e3e17](https://github.com/corneliusroemer-agent/RhyDB/commit/50e3e17d703be2ff7e1867699437970840972269))
+* **silo:** materialize per-lineage relation tables during preprocessing ([3cafccb](https://github.com/corneliusroemer-agent/RhyDB/commit/3cafccb72e091670ed3a896ed06af142c9dba986))
+* **silo:** organize string columns in immutable chunks ([b8922e4](https://github.com/corneliusroemer-agent/RhyDB/commit/b8922e49f121146aa1925fd8a4a5c5550eedb17b))
+* **silo:** remove `insertion` and `mutation` field from responses ([#1408](https://github.com/corneliusroemer-agent/RhyDB/issues/1408)) ([72fca9f](https://github.com/corneliusroemer-agent/RhyDB/commit/72fca9fd660733914b84cf2c3c322f3003e5da7d))
+* **silo:** return query result as arrow IPC if the http header is set ([6044c73](https://github.com/corneliusroemer-agent/RhyDB/commit/6044c7368d116a19283efa34c72b5593b7f82419))
+* **silo:** rewrite StringEquals and StringInSet expressions during optimization ([23553ae](https://github.com/corneliusroemer-agent/RhyDB/commit/23553ae09e86c8bc55052878dcc6fff8ac3562d2))
+* **silo:** use date32 type for dates instead of converting to string ([f907787](https://github.com/corneliusroemer-agent/RhyDB/commit/f907787e86a39520d21ade243abdb68613a0f694))
+* **storage:** add immutable per-chunk sequence storage (SequenceChunk) ([#1875](https://github.com/corneliusroemer-agent/RhyDB/issues/1875)) ([767f178](https://github.com/corneliusroemer-agent/RhyDB/commit/767f178e48ccf3bc77fccf464b7f0860082ee879))
+* **storage:** assign each row of a chunk its own value in column updates ([#1698](https://github.com/corneliusroemer-agent/RhyDB/issues/1698)) ([4eda381](https://github.com/corneliusroemer-agent/RhyDB/commit/4eda38106d21cf2b478e7f204f84ba5d432b8a19))
+* **storage:** implement int64 column ([#1448](https://github.com/corneliusroemer-agent/RhyDB/issues/1448)) ([509820b](https://github.com/corneliusroemer-agent/RhyDB/commit/509820b59f63ea63144b19412a990106abbea0fb))
+* **test:** add performance benchmark for many StringEquals filters ([579e6c6](https://github.com/corneliusroemer-agent/RhyDB/commit/579e6c68d1ba7564dccb07e3b003a904952332cb))
+* **wasm:** publish 64 bit wasm build ([#1736](https://github.com/corneliusroemer-agent/RhyDB/issues/1736)) ([a63d76a](https://github.com/corneliusroemer-agent/RhyDB/commit/a63d76a5cb8a66362817f705d7fd8105ada3cb5a))
+
+
+### Bug Fixes
+
+* **app:** abort the connection when a handler fails after its response was started ([#1775](https://github.com/corneliusroemer-agent/RhyDB/issues/1775)) ([da29cba](https://github.com/corneliusroemer-agent/RhyDB/commit/da29cba96846fae31ed2d425cdb707cdd67a7692))
+* **app:** close every connection after its response explicitly ([#1776](https://github.com/corneliusroemer-agent/RhyDB/issues/1776)) ([6245808](https://github.com/corneliusroemer-agent/RhyDB/commit/6245808734fd4e48891443af63fb3c6fb982a050))
+* **app:** send error responses and small fixed bodies with a Content-Length ([#1773](https://github.com/corneliusroemer-agent/RhyDB/issues/1773)) ([0889fb4](https://github.com/corneliusroemer-agent/RhyDB/commit/0889fb4278c2a150d02e65fa4f7bbe854e3b58e7))
+* **app:** send query results with a Content-Length, or chunked if they are large ([#1774](https://github.com/corneliusroemer-agent/RhyDB/issues/1774)) ([3a10e28](https://github.com/corneliusroemer-agent/RhyDB/commit/3a10e280ce73121ab4852f417a3d12bb797f638d))
+* bare count group by is very slow ([#1592](https://github.com/corneliusroemer-agent/RhyDB/issues/1592)) ([df783b3](https://github.com/corneliusroemer-agent/RhyDB/commit/df783b3c3c5a7773c69af221d1f058942f1319e3))
+* **config:** treat null metadata options as not set ([#1795](https://github.com/corneliusroemer-agent/RhyDB/issues/1795)) ([36d6e3b](https://github.com/corneliusroemer-agent/RhyDB/commit/36d6e3b033c2084100b94e20ed4475ee6dd34947))
+* never create bitset containers holding 4096 values or fewer ([#1905](https://github.com/corneliusroemer-agent/RhyDB/issues/1905)) ([1157797](https://github.com/corneliusroemer-agent/RhyDB/commit/115779782a591c9cde78b94c62bb6ad44d823f5b))
+* **preprocessing:** ignore bracketed comments in Newick tree files ([#1268](https://github.com/corneliusroemer-agent/RhyDB/issues/1268)) ([9d0e323](https://github.com/corneliusroemer-agent/RhyDB/commit/9d0e323a14ed8b3bb708fe23a9cabc39c3327358))
+* **python:** avoid clash of linker symbols ([#1781](https://github.com/corneliusroemer-agent/RhyDB/issues/1781)) ([24b2470](https://github.com/corneliusroemer-agent/RhyDB/commit/24b2470e3835cb03adf9cbad76348e1fbbecedfd))
+* **python:** register Arrow's compute functions and use the default query options ([#1771](https://github.com/corneliusroemer-agent/RhyDB/issues/1771)) ([b03f27c](https://github.com/corneliusroemer-agent/RhyDB/commit/b03f27c1b47fd5769c2eefe7bc3ec7c44025ee77))
+* **query_engine:** correctly detect e-notation for float inputs ([#1732](https://github.com/corneliusroemer-agent/RhyDB/issues/1732)) ([bb761ff](https://github.com/corneliusroemer-agent/RhyDB/commit/bb761ff277c357bdd6da87ae878360d13e6b9213))
+* **query_engine:** do not decompress every row before applying a limit ([#1833](https://github.com/corneliusroemer-agent/RhyDB/issues/1833)) ([d3c06a2](https://github.com/corneliusroemer-agent/RhyDB/commit/d3c06a2d0f4ac3920eb985a1df0d6ac7926a90b3))
+* **query_engine:** do not invalidly reorder filter nodes ([#1431](https://github.com/corneliusroemer-agent/RhyDB/issues/1431)) ([be8e0d7](https://github.com/corneliusroemer-agent/RhyDB/commit/be8e0d7a6bf86e31bb79a88d71f313c7bddb5883))
+* **query_engine:** do not report incorrect results when bitmap container is empty ([#1608](https://github.com/corneliusroemer-agent/RhyDB/issues/1608)) ([b3c37c4](https://github.com/corneliusroemer-agent/RhyDB/commit/b3c37c41919515549424383e3c2aaf2471ca0a81))
+* **query_engine:** don't hardcode the "count(*)" result column name to `count` ([#1590](https://github.com/corneliusroemer-agent/RhyDB/issues/1590)) ([e3455d8](https://github.com/corneliusroemer-agent/RhyDB/commit/e3455d87d317a4bb3eb8d3aa0084bcc8a826bf9c))
+* **query_engine:** evaluate out-of-bound `.at()` expressions to null for null inputs ([#1839](https://github.com/corneliusroemer-agent/RhyDB/issues/1839)) ([511d2ee](https://github.com/corneliusroemer-agent/RhyDB/commit/511d2ee67d832e547d088865fa00fed8e23dd5ad))
+* **query_engine:** keep sequence-position comparisons null on rows without a sequence ([#1859](https://github.com/corneliusroemer-agent/RhyDB/issues/1859)) ([8bd0733](https://github.com/corneliusroemer-agent/RhyDB/commit/8bd07339b07444f2b27871d0627d9b8fbd4a3e9b))
+* **query_engine:** let a plan finish before tearing it down after end of stream ([cf5c61f](https://github.com/corneliusroemer-agent/RhyDB/commit/cf5c61f53996b40781d6366ee9945a869f0ca0a1))
+* **query_engine:** limit the nesting of queries ([#1828](https://github.com/corneliusroemer-agent/RhyDB/issues/1828)) ([599d3a4](https://github.com/corneliusroemer-agent/RhyDB/commit/599d3a4110a3b939ab55b733771a4dfbeb7e7923))
+* **query_engine:** make float-between bound inclusive ([#1809](https://github.com/corneliusroemer-agent/RhyDB/issues/1809)) ([1523a12](https://github.com/corneliusroemer-agent/RhyDB/commit/1523a12915fb6f6bf7edc68db307d0adf865f075))
+* **query_engine:** negations of filters do not select null rows ([#1804](https://github.com/corneliusroemer-agent/RhyDB/issues/1804)) ([bc9a58e](https://github.com/corneliusroemer-agent/RhyDB/commit/bc9a58e0fd4745166a17db3b07fe8487fb664713))
+* **query_engine:** parse deeply-nested `||` and `&&` expressions as n-ary nodes ([#1733](https://github.com/corneliusroemer-agent/RhyDB/issues/1733)) ([5224441](https://github.com/corneliusroemer-agent/RhyDB/commit/5224441002a8388d65e8b7414ce79939877b3a6a))
+* **query_engine:** parse insertionContains patterns when compiling the filter ([#1642](https://github.com/corneliusroemer-agent/RhyDB/issues/1642)) ([6247242](https://github.com/corneliusroemer-agent/RhyDB/commit/62472420e00828f5d28a9625515d462ceb97b335))
+* **query_engine:** rename filter parameter predicate to condition ([0eb5fd6](https://github.com/corneliusroemer-agent/RhyDB/commit/0eb5fd6aa1b400462f86a2ef1aae3ccfe2081a26))
+* **query_engine:** rename orderBy to order with by parameter ([f0c2951](https://github.com/corneliusroemer-agent/RhyDB/commit/f0c2951c56a6237b2ea256d50e7876a21485dca1))
+* **query_engine:** rename project parameter fields to expressions ([69ab9fe](https://github.com/corneliusroemer-agent/RhyDB/commit/69ab9fe632a388a331a0afbd947cfb6feee31f0b))
+* **query_engine:** rename projectout parameter fields to remove ([e37cc14](https://github.com/corneliusroemer-agent/RhyDB/commit/e37cc14c54da1896ebaf9b9f67844db0477ff083))
+* **query_engine:** rename unionAll to unionall ([79b7d67](https://github.com/corneliusroemer-agent/RhyDB/commit/79b7d676d2be81bac3f1ae86e559635eee394305))
+* **query_engine:** string searches and string sets cannot match null rows ([#1801](https://github.com/corneliusroemer-agent/RhyDB/issues/1801)) ([a975382](https://github.com/corneliusroemer-agent/RhyDB/commit/a975382b4cf8c036eca21d81814f3e9b524de4c2))
+* **query_engine:** surface plan execution errors ([#1849](https://github.com/corneliusroemer-agent/RhyDB/issues/1849)) ([f45c520](https://github.com/corneliusroemer-agent/RhyDB/commit/f45c520ef42e6cb6e1e82f20465a097a77d7bf61))
+* **query_engine:** treat Unicode whitespace as whitespace and report non-ASCII errors ([#1816](https://github.com/corneliusroemer-agent/RhyDB/issues/1816)) ([edc1c02](https://github.com/corneliusroemer-agent/RhyDB/commit/edc1c02ccc85fb27406be85b2aec143041ceb657))
+* **query_engine:** use `Table::getColumn` in createTable reference lookup ([#1644](https://github.com/corneliusroemer-agent/RhyDB/issues/1644)) ([4045427](https://github.com/corneliusroemer-agent/RhyDB/commit/404542745f76ae5d8206782ae258f3f724e3a064))
+* **rhydb:** implement custom arrow::acero node for selectK ([#1544](https://github.com/corneliusroemer-agent/RhyDB/issues/1544)) ([b545e1f](https://github.com/corneliusroemer-agent/RhyDB/commit/b545e1fd7338e56bb3de0d5a3c9283578e620787))
+* **schema:** don't dereference end() in TableSchema::getColumnMetadata ([#1691](https://github.com/corneliusroemer-agent/RhyDB/issues/1691)) ([1dc6a46](https://github.com/corneliusroemer-agent/RhyDB/commit/1dc6a46c918854db43eefb7934892cf5af2a9f1c))
+* **silo:** actually validate dates on insertion ([9e24c7b](https://github.com/corneliusroemer-agent/RhyDB/commit/9e24c7b5367bf2e334bcc67abaf7d7600d33d367))
+* **silo:** allow `limit` on `groupBy` ([035e244](https://github.com/corneliusroemer-agent/RhyDB/commit/035e2442d6944936a9f3a73c8aee39c4c24f32e6))
+* **silo:** avoid race-condition in plan clean-up leading to crashes ([0685ad8](https://github.com/corneliusroemer-agent/RhyDB/commit/0685ad8fa8f35b2108a25314d29777938995a022))
+* **silo:** disambiguate unary/binary minus in SaneQL ([#1266](https://github.com/corneliusroemer-agent/RhyDB/issues/1266)) ([e1739ff](https://github.com/corneliusroemer-agent/RhyDB/commit/e1739ff765c5a3922af0357c92602887d32b81c4))
+* **silo:** error if a user tries to insert invalid insertion positions ([ad7ef81](https://github.com/corneliusroemer-agent/RhyDB/commit/ad7ef815948584c3dde980f58b81506a08bf2627))
+* **silo:** let `N` (`X` for amino acids) also code for `-` ([a081630](https://github.com/corneliusroemer-agent/RhyDB/commit/a081630ab382920c0805f72bfdc906bd5e433457))
+* **silo:** null sequences should not match N symbol queries ([004bba4](https://github.com/corneliusroemer-agent/RhyDB/commit/004bba4dcf4c5197f6035e841dba13d23cfa53f0))
+* **silo:** sort nulls consistently as smallest value ([00420f3](https://github.com/corneliusroemer-agent/RhyDB/commit/00420f399cc4251aa0a40ba6198cc65dcc31ff5f))
+* **storage:** do not buffer unaligned sequences uncompressed ([#1735](https://github.com/corneliusroemer-agent/RhyDB/issues/1735)) ([dd90ab5](https://github.com/corneliusroemer-agent/RhyDB/commit/dd90ab5c0be50ffe27197d816d40bb2601d0c782))
+
+
+### Performance Improvements
+
+* **common:** check lineage definitions for cycles in linear time ([#1766](https://github.com/corneliusroemer-agent/RhyDB/issues/1766)) ([81e3b4b](https://github.com/corneliusroemer-agent/RhyDB/commit/81e3b4bca0d0ffcfdfdffb336374fb5e2367bd9b))
+* **query_engine:** compute the IsInCoveredRegion bitmap chunk by chunk ([#1741](https://github.com/corneliusroemer-agent/RhyDB/issues/1741)) ([1b2821f](https://github.com/corneliusroemer-agent/RhyDB/commit/1b2821f8728d764f7389721fea90dcdefa955698))
+* **query_engine:** fix chunk-filter performance regressions ([#1808](https://github.com/corneliusroemer-agent/RhyDB/issues/1808)) ([51e69f7](https://github.com/corneliusroemer-agent/RhyDB/commit/51e69f76c88f28526aea6cdd9798e85f85923c2b))
+* **query_engine:** move filter execution to exec phase ([#1687](https://github.com/corneliusroemer-agent/RhyDB/issues/1687)) ([1d38443](https://github.com/corneliusroemer-agent/RhyDB/commit/1d384433bf1ea5ccbb8256863697ca346a86bfca))
+* **query_engine:** narrow columns through joins ([#1595](https://github.com/corneliusroemer-agent/RhyDB/issues/1595)) ([ca1aae8](https://github.com/corneliusroemer-agent/RhyDB/commit/ca1aae88a3951d2626f28d480cb9c1104727c809))
+* **query_engine:** range selections: only evaluate on chunks that overlap with the range ([#1898](https://github.com/corneliusroemer-agent/RhyDB/issues/1898)) ([5a6ba62](https://github.com/corneliusroemer-agent/RhyDB/commit/5a6ba62743da2a459cc240342e8ee7b9f87e796b))
+* **query_engine:** replace the fixed delay before zstd decompression by backpressure ([#1751](https://github.com/corneliusroemer-agent/RhyDB/issues/1751)) ([ba6f012](https://github.com/corneliusroemer-agent/RhyDB/commit/ba6f01293de5250faa0b4332aee79992d9fc5024))
+* **silo:** add clustered-ingestion benchmark modelling amplicon coverage classes ([d68cd98](https://github.com/corneliusroemer-agent/RhyDB/commit/d68cd9862eca5f714bc0ea3b1cbca6176bd2dcfd))
+* **silo:** always prime Selection with most-selective predicate ([a8b458e](https://github.com/corneliusroemer-agent/RhyDB/commit/a8b458e621cefa4f9556b4f4a5e480064b0263eb))
+* **silo:** process input sequences word-at-a-time ([b92fbb0](https://github.com/corneliusroemer-agent/RhyDB/commit/b92fbb05fbf5d4f138887ee3e236617e2c631d51))
+* **silo:** replace charToSymbol switch with a lookup table ([4395af5](https://github.com/corneliusroemer-agent/RhyDB/commit/4395af5af7edbf5fa29f9f156d8727e79ee54a66))
+* **silo:** when adapting references, compute the coverage bitmaps only when necessary ([8f178dc](https://github.com/corneliusroemer-agent/RhyDB/commit/8f178dc221081d88c4161a24e480251160ab101d))
+
+
+### Code Refactoring
+
+* **rhydb:** always prefer LargeString and LargeBinary types ([#1723](https://github.com/corneliusroemer-agent/RhyDB/issues/1723)) ([69470b7](https://github.com/corneliusroemer-agent/RhyDB/commit/69470b7392f1a3840a02a30f539a08924c059578))
+* **schema:** replace ColumnType by DataType ([#1730](https://github.com/corneliusroemer-agent/RhyDB/issues/1730)) ([c4e3953](https://github.com/corneliusroemer-agent/RhyDB/commit/c4e39533916f977ab627cc440f44d5ad3b61c6c6))
+
 ## [0.17.7](https://github.com/RhyOrg/RhyDB/compare/v0.17.6...v0.17.7) (2026-11-26)
 
 
