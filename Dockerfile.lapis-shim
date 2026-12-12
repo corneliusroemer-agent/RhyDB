@@ -1,0 +1,15 @@
+# RhyDB with the LAPIS shim, for Loculus to copy the binary from (/usr/local/bin/rhydb)
+FROM ghcr.io/rhyorg/rhydb-dependencies@sha256:33d5ebf9b28b5ce36b4d1aebfeca2645c31cb95879762d51a41616d080ad5cc2 AS builder
+WORKDIR /src
+COPY CMakeLists.txt CMakePresets.json Makefile conanfile.py ./
+COPY buildScripts/ ./buildScripts/
+COPY src/ ./src/
+COPY app/ ./app/
+COPY performance/ ./performance/
+COPY testBaseData/ ./testBaseData/
+RUN touch dependencies && CMAKE_BUILD_PARALLEL_LEVEL=$(nproc) make build/Release/rhydb
+
+FROM debian:bookworm-slim
+COPY --from=builder /src/build/Release/rhydb /usr/local/bin/rhydb
+ENTRYPOINT ["/usr/local/bin/rhydb"]
+LABEL org.opencontainers.image.source="https://github.com/corneliusroemer-agent/RhyDB"
