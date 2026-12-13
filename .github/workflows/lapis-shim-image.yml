@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - lapis-shim
+      - lapis-perf
   workflow_dispatch:
 jobs:
   image:
